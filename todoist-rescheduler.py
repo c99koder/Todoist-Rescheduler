@@ -27,8 +27,8 @@ def reschedule_label(label):
 	for page in pages:
 		for item in page:
 			date = item.due.date
-			if isinstance(date, datetime.date):
-				date = datetime.datetime.combine(date, datetime.datetime.max.time())
+			if isinstance(date, datetime.date) and not isinstance(date, datetime.datetime):
+				date = datetime.datetime.combine(date, datetime.datetime.min.time())
 
 			if date < datetime.datetime.now():
 				print("Overdue (" + label + "): " + str(date) + " - " + item.content)
