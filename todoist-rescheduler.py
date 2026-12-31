@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-#  Copyright (C) 2021 Sam Steele
+#  Copyright (C) 2026 Sam Steele
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
 #  You may obtain a copy of the License at
@@ -13,8 +13,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
-import sys, time, requests
-from datetime import datetime
+import sys, time, requests, datetime
 from todoist_api_python.api import TodoistAPI
 
 TODOIST_ACCESS_TOKEN = '' #At the bottom of Settings > Integrations in the web/desktop app
@@ -24,19 +23,22 @@ if len(sys.argv) != 2:
 	sys.exit(0)
 
 def reschedule_label(label):
-	items = api.get_tasks(label=label)
-	for item in items:
-		date = item.due.datetime
-		if date is None:
+	pages = api.get_tasks(label=label)
+	for page in pages:
+		for item in page:
 			date = item.due.date
-		if datetime.fromisoformat(date) < datetime.now():
-			print("Overdue (" + label + "): " + date + " - " + item.content)
-			try:
-				api.update_task(task_id=item.id, due_string=item.due.string)
-			except requests.exceptions.HTTPError as err:
-				time.sleep(5)
-				api.update_task(task_id=item.id, due_string=item.due.string)
+			if isinstance(date, datetime.date):
+				date = datetime.datetime.combine(date, datetime.datetime.max.time())
+
+			if date < datetime.datetime.now():
+				print("Overdue (" + label + "): " + str(date) + " - " + item.content)
+				try:
+					api.update_task(task_id=item.id, due_string=item.due.string)
+				except requests.exceptions.HTTPError as err:
+					time.sleep(5)
+					api.update_task(task_id=item.id, due_string=item.due.string)
 
 api = TodoistAPI(TODOIST_ACCESS_TOKEN)
 
 reschedule_label(sys.argv[1])
+
